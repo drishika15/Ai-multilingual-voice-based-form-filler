@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>AI MULTILINGUAL VOICE-BASED-FORM FILLER</title>
+<style>
+  html,body{height:100%;margin:0;background:#0b0f1a;color:#e6eef8;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial}
+  
+  /* UPDATED CSS: Set up responsive grid */
+  .wrap{max-width:1100px;margin:36px auto;padding:26px;display:grid;grid-template-columns:1fr;gap:26px;}
+  .wrap:not(.form-view) {
+      grid-template-columns: 420px 1fr; /* Default view shows controls and form side-by-side on large screens */
+  }
+  .wrap.form-view aside {
+      display: none;
+  }
+  .wrap.form-view main {
+      grid-column: 1 / -1; 
+  }
+  
+  .card{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));border-radius:14px;padding:18px}
+  .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,#00E0A1,#7C5CFF);display:flex;align-items:center;justify-content:center;font-weight:700;color:white;font-size:20px}
+  h1{font-size:20px}
+  p.lead{font-size:13px;margin-top:6px}
+  .controls{display:flex;flex-direction:column;gap:12px}
+  select,button{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.04);color:inherit;padding:10px;border-radius:10px;font-size:14px}
+  .btn-primary{background:linear-gradient(90deg,#00E0A1,#7C5CFF);border:none;color:white;padding:12px 14px;border-radius:12px;}
+  .btn-ghost{background:transparent;border:1px dashed rgba(255,255,255,0.04)}
+  .lang-pill{padding:8px 10px;border-radius:99px;background:linear-gradient(90deg,#7C5CFF,#00E0A1);font-weight:600}
+  .info{font-size:13px;opacity:0.9}
+  .form-area{padding:22px;min-height:560px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.01),rgba(255,255,255,0));border:1px solid rgba(255,255,255,0.03)}
+  
+  /* UPDATED CSS: Use a single column for the form fields to better handle long multilingual labels */
+  .form-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
+  
+  label{font-size:13px;color:#d6eef8;margin-bottom:6px; font-weight: 600;} /* Highlighted label color */
+  input,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;font-size:14px}
+  textarea{min-height:88px;resize:vertical}
+  .field-row{display:flex;gap:8px;align-items:center}
+  .mic{width:44px;height:44px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.03);}
+  .status{font-size:13px;margin-top:8px;opacity:0.9}
+  .form-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .forms-list{display:flex;gap:8px;flex-wrap:wrap; margin-top:10px;}
+  .forms-group-label {font-size: 13px; opacity: 0.9; width: 100%; margin-top: 10px; font-weight: 600; color: #7C5CFF;}
+  .chip{padding:8px 12px;border-radius:999px;background:linear-gradient(90deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));cursor:pointer;border:1px solid rgba(255,255,255,0.02)}
+  .chip.active{background:linear-gradient(90deg,#7C5CFF,#00E0A1);color:white;}
+  .preview{margin-top:14px;padding:12px;border-radius:10px;background:rgba(255,255,255,0.02);font-size:14px}
+  .submit-row{display:flex;gap:10px;margin-top:16px;align-items:center}
+  .small{font-size:12px;opacity:0.8}
+  .floating-badge{position:fixed;right:22px;bottom:22px;padding:12px 14px;border-radius:14px;background:linear-gradient(90deg,#00E0A1,#7C5CFF);}
+  .pulse{animation:pulse 2.6s infinite}
+  @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.04)}100%{transform:scale(1)}}
+  @media (max-width:980px){.wrap{grid-template-columns:1fr;padding:16px}.form-area{min-height:520px}}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <aside class="card" id="control-panel">
+    <header>
+      <div class="logo">V⟲</div>
+      <div>
+        <h1>AI MULTILINGUAL VOICE-BASED-FORM FILLER</h1>
+        <p class="lead">Speak naturally. The microphone will now **force the output into English text (Latin script)**, regardless of the language selected.</p>
+      </div>
+    </header>
+    <div class="controls">
+      <div>
+        <div class="select-row"><label for="language">Choose Input Language (For Prompts/Readback)</label></div>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:8px">
+          <select id="language" aria-label="Select language">
+            <option value="en-IN" data-key="en" selected>English</option>
+            <option value="hi-IN" data-key="hi">हिन्दी (Hindi)</option>
+            <option value="ml-IN" data-key="ml">മലയാളം (Malayalam)</option>
+            <option value="kn-IN" data-key="kn">ಕನ್ನಡ (Kannada)</option>
+            <option value="gu-IN" data-key="gu">ગુજરાતી (Gujarati)</option>
+          </select>
+          <div id="lang-pill" class="lang-pill">English</div>
+        </div>
+      </div>
+      <div>
+        <button id="voice-lang-select" class="btn btn-ghost" style="width:100%">🎙️ Select Language by Voice</button>
+      </div>
+      <div>
+        <div class="select-row"><label for="form-type">Choose Form</label></div>
+        <button id="voice-form-select" class="btn btn-ghost" style="width:100%; margin-top:8px;">🎙️ Select Form by Voice</button>
+        <div style="margin-top:8px" class="forms-list" id="forms-list">
+          
+          <div class="forms-group-label">Administrative Forms</div>
+          <div class="chip active" data-form="scholarship">Scholarship</div>
+          <div class="chip" data-form="pension">Pension</div>
+          <div class="chip" data-form="id_update">ID Update</div>
+          <div class="chip" data-form="appointment">Appointment Booking</div>
+          
+          <div class="forms-group-label">Financial/Banking Transactions</div>
+          <div class="chip" data-form="loan">Loan Application</div>
+          <div class="chip" data-form="transfer_ext">Transfer External</div>
+          <div class="chip" data-form="add_self">Add Self Account</div>
+        </div>
+      </div>
+      <div>
+        <p class="info">Controls</p>
+        <div style="display:flex;gap:10px;margin-top:10px">
+          <button id="smart-fill" class="btn btn-primary">🎙️ Voice: Lang -> Form -> Fill</button>
+          <button id="clear" class="btn btn-ghost">Clear</button>
+        </div>
+        <div style="margin-top:10px" class="small">The Voice flow will prompt for language, then form, then sequentially fill all fields.</div>
+      </div>
+      <div>
+        <p class="info">Status</p>
+        <div id="status" class="status">Ready — microphone available (if supported).</div>
+        <div id="native-text-display" class="status" style="margin-top:4px; font-weight:bold;"></div>
+      </div>
+    </div>
+  </aside>
+  <main class="card form-area" id="form-main">
+    <div style="display:flex; justify-content:flex-start; align-items:center; margin-bottom:15px;">
+        <button id="back-to-controls" class="btn-ghost" style="padding: 8px 12px; border-radius: 8px; margin-right: 15px;">
+            [<] Back to Form Selection
+        </button>
+        <div style="font-size: 14px; font-weight: 600;">Switch Form:</div>
+        <select id="form-switch-dropdown" style="margin-left: 10px; padding: 8px 10px; border-radius: 8px; width: auto;">
+            </select>
+        <div class="mic" id="voice-switch-form" style="margin-left: 10px; width: 38px; height: 38px;" title="Select Form by Voice">🎙️</div>
+    </div>
+    <div class="form-header">
+      <div>
+        <strong id="form-title">Scholarship Form</strong>
+        <div class="small" id="form-sub">Fill required details — will read aloud for confirmation.</div>
+      </div>
+      <div style="text-align:right">
+        <div class="small">Selected Input language</div>
+        <div id="show-lang" class="lang-pill">English</div>
+      </div>
+    </div>
+    <div class="form-grid" id="form-grid">
+      </div>
+    <div class="preview" id="preview">Preview: —</div>
+    <div class="submit-row">
+      <button id="readback" class="btn btn-primary">🔊 Read back & Confirm</button>
+      <button id="download-data" class="btn btn-primary" style="background:#5C8CFF; border:none;">💾 Download Data (TXT Document)</button>
+      <button id="submit" class="btn btn-ghost">Submit</button>
+      <div style="margin-left:auto" class="small" id="final-msg"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+// --- START OF REVISED JAVASCRIPT ---
+
+const formSchemas = {
+  "scholarship": {
+    "ml-IN": [
+      {id:"name", label:"പേര്", ph:"ഉദാ: അനൂപ് കുമാര്‍"},
+      {id:"age", label:"പ്രായം", ph:"ഉദാ: 18"},
+      {id:"school", label:"സ്കൂളിന്റെ പേര്", ph:"ഉദാ: ഗവ. ഹയർസെക്കന്ററി"},
+      {id:"district", label:"ജില്ല", ph:"ഉദാ: കൊല്ലം"},
+      {id:"parent", label:"തമ്പരുടെ പേര്", ph:"ഉദാ: ഗോപാൽ കുമാർ"},
+      {id:"notes", label:"കുറിപ്പുകൾ", ph:"പിൻവാതിൽ നമ്പർ, വിവരങ്ങൾ"}
+    ],
+    "hi-IN": [
+      {id:"name", label:"नाम", ph:"उदा: अनूप कुमार"},
+      {id:"age", label:"आयु", ph:"उदा: 18"},
+      {id:"school", label:"स्कूल का नाम", ph:"उदा: गवर्नमेंट हायर सेकेंडरी"},
+      {id:"district", label:"जिला", ph:"उदा: कोल्लम"},
+      {id:"parent", label:"अभिभावक का नाम", ph:"उदा: गोपाल कुमार"},
+      {id:"notes", label:"टिप्पणी", ph:"पिछला दरवाज़ा नं, विवरण"}
+    ],
+    "en-IN": [ // This schema is the canonical list of fields
+      {id:"name", label:"Name", ph:"Ex: Anoop Kumar"},
+      {id:"age", label:"Age", ph:"Ex: 18"},
+      {id:"school", label:"School Name", ph:"Ex: Government Higher Secondary"},
+      {id:"district", label:"District", ph:"Ex: Kollam"},
+      {id:"parent", label:"Parent's Name", ph:"Ex: Gopal Kumar"},
+      {id:"notes", label:"Notes", ph:"Backdoor number, details"}
+    ],
+    "kn-IN": [
+      {id:"name", label:"ಹೆಸರು", ph:"ಉದಾ. ಅನೂಪ್ ಕುಮಾರ್"},
+      {id:"age", label:"ವಯಸ್ಸು", ph:"ಉದಾ. 18"},
+      {id:"school", label:"ಶಾಲೆಯ ಹೆಸರು", ph:"ಉದಾ. ಸರ್ಕಾರಿ ಹೈಸ್ಕೂಲ್"},
+      {id:"district", label:"ಜಿಲ್ಲೆ", ph:"ಉದಾ. ಕೋಲಾರ"},
+      {id:"parent", label:"ಪೋಷಕನ ಹೆಸರು", ph:"ಉದಾ. ಗೋಪಾಲ್ ಕುಮಾರ್"},
+      {id:"notes", label:"ಟಿಪ್ಪಣಿ", ph:"ದ್ವಾರ ಸಂಖ್ಯೆ, ವಿವರಗಳು"}
+    ],
+    "gu-IN": [
+      {id:"name", label:"નામ", ph:"ઉદા: અનુપ કુમાર"},
+      {id:"age", label:"ઉમર", ph:"ઉદા: 18"},
+      {id:"school", label:"શાળાનું નામ", ph:"ઉદા: સરકારી હાયસ્કૂલ"},
+      {id:"district", label:"જિલ્લો", ph:"ઉદા: કચ્છ"},
+      {id:"parent", label:"પિતાનું નામ", ph:"ઉદા: ગોપાલ કુમાર"},
+      {id:"notes", label:"નોંધ", ph:"ઘર નં, માહિતી"}
+    ]
+  },
+  "pension": {
+    "ml-IN": [
+      {id:"name", label:"പേര്", ph:"ഉദാ: ലീലാവതി"},
+      {id:"age", label:"പ്രായം", ph:"ഉദാ: 65"},
+      {id:"address", label:"വിലാസം", ph:"ഉദാ: വില്ലേജ്, ഡിസ്റ്റ്രിക്ട്"},
+      {id:"scheme", label:"പെൻഷൻ പദ്ധതി", ph:"ഉദാ: പ്രതീക്ഷ"},
+      {id:"aadhar", label:"ആധാർ നമ്പർ", ph:"ഉദാ: 1234-5678-9876"},
+      {id:"bank", label:"ബാങ്ക് അക്കൗണ്ട് നമ്പർ", ph:"ഉദാ: 00345800211"},
+      {id:"notes", label:"കുറിപ്പുകൾ", ph:"ബാങ്ക് വിശദവിവരങ്ങൾ"}
+    ],
+    "hi-IN": [
+      {id:"name", label:"नाम", ph:"उदा: लीलावती"},
+      {id:"age", label:"आयु", ph:"उदा: 65"},
+      {id:"address", label:"पता", ph:"उदा: गाँव, जिला"},
+      {id:"scheme", label:"पेंशन योजना", ph:"उदा: प्रतीक्षा"},
+      {id:"aadhar", label:"आधार नंबर", ph:"उदा: 1234-5678-9876"},
+      {id:"bank", label:"बैंक खाता नंबर", ph:"उदा: 00345800211"},
+      {id:"notes", label:"टिप्पणी", ph:"बैंक विवरण"}
+    ],
+    "en-IN": [ // This schema is the canonical list of fields
+      {id:"name", label:"Name", ph:"Ex: Leelavati"},
+      {id:"age", label:"Age", ph:"Ex: 65"},
+      {id:"address", label:"Address", ph:"Ex: Village, District"},
+      {id:"scheme", label:"Pension Scheme", ph:"Ex: Pratiksha"},
+      {id:"aadhar", label:"Aadhar Number", ph:"Ex: 1234-5678-9876"},
+      {id:"bank", label:"Bank Account Number", ph:"Ex: 00345800211"},
+      {id:"notes", label:"Notes", ph:"Bank details"}
+    ],
+    "kn-IN": [
+      {id:"name", label:"ಹೆಸರು", ph:"ಉದಾ. ಲೀಲಾವತಿ"},
+      {id:"age", label:"ವಯಸ್ಸು", ph:"ಉದಾ. 65"},
+      {id:"address", label:"ವಿಳಾಸ", ph:"ಉದಾ. ಗ್ರಾಮ, ಜಿಲ್ಲೆ"},
+      {id:"scheme", label:"ಪಿಂಚಣಿ ಯೋಜನೆ", ph:"ಉದಾ. ಪ್ರಾತ್ಯಕ್ಷಿಕೆ"},
+      {id:"aadhar", label:"ಆಧಾರ್ ಸಂಖ್ಯೆ", ph:"ಉದಾ. 1234-5678-9876"},
+      {id:"bank", label:"ಬ್ಯಾಂಕ್ ಖಾತೆ ಸಂಖ್ಯೆ", ph:"ಉದಾ. 00345800211"},
+      {id:"notes", label:"ಟಿಪ್ಪಣಿ", ph:"ಬ್ಯಾಂಕ್ ವಿವರಗಳು"}
+    ],
+    "gu-IN": [
+      {id:"name", label:"નામ", ph:"ઉદા: લિલાવતી"},
+      {id:"age", label:"ઉમર", ph:"ઉદા: 65"},
+      {id:"address", label:"સરનામું", ph:"ઉદા: ગામ, જિલ્લો"},
+      {id:"scheme", label:"પેન્શન યોજના", ph:"ઉદા: પ્રતિક્ષા"},
+      {id:"aadhar", label:"આધાર નંબર", ph:"ઉદા: 1234-5678-9876"},
+      {id:"bank", label:"બેન્ક એકાઉન્ટ નંબર", ph:"ઉદા: 00345800211"},
+      {id:"notes", label:"નોંધ", ph:"બેન્ક વિગતો"}
+    ]
+  },
+  "loan": { // NEW FORM: Loan Application
+    "ml-IN": [
+      {id:"applicant_name", label:"അപേക്ഷകന്റെ പേര്", ph:"ഉദാ: രമേഷ് നായർ"},
+      {id:"loan_amount", label:"ആവശ്യപ്പെട്ട തുക", ph:"ഉദാ: 500000"},
+      {id:"loan_purpose", label:"വായ്പയുടെ ഉദ്ദേശ്യം", ph:"ഉദാ: വീട് നവീകരണം"},
+      {id:"annual_income", label:"വാർഷിക വരുമാനം", ph:"ഉദാ: 1200000"},
+      {id:"employment_type", label:"തൊഴിൽ തരം", ph:"ഉദാ: സ്വയം തൊഴിൽ"},
+      {id:"pan_number", label:"PAN നമ്പർ", ph:"ഉദാ: ABCDE1234F"}
+    ],
+    "hi-IN": [
+      {id:"applicant_name", label:"आवेदक का नाम", ph:"उदा: रमेश नायर"},
+      {id:"loan_amount", label:"मांगी गई राशि", ph:"उदा: 500000"},
+      {id:"loan_purpose", label:"ऋण का उद्देश्य", ph:"उदा: घर का नवीनीकरण"},
+      {id:"annual_income", label:"वार्षिक आय", ph:"उदा: 1200000"},
+      {id:"employment_type", label:"रोजगार का प्रकार", ph:"उदा: स्वरोजगार"},
+      {id:"pan_number", label:"पैन नंबर", ph:"उदा: ABCDE1234F"}
+    ],
+    "en-IN": [ 
+      {id:"applicant_name", label:"Applicant Name", ph:"Ex: Ramesh Nair"},
+      {id:"loan_amount", label:"Loan Amount (INR)", ph:"Ex: 500000"},
+      {id:"loan_purpose", label:"Purpose of Loan", ph:"Ex: Home Renovation"},
+      {id:"annual_income", label:"Annual Income (INR)", ph:"Ex: 1200000"},
+      {id:"employment_type", label:"Employment Type", ph:"Ex: Self-Employed"},
+      {id:"pan_number", label:"PAN Number", ph:"Ex: ABCDE1234F"}
+    ],
+    "kn-IN": [
+      {id:"applicant_name", label:"ಅರ್ಜಿದಾರರ ಹೆಸರು", ph:"ಉದಾ. ರಮೇಶ್ ನಾಯರ್"},
+      {id:"loan_amount", label:"ಬೇಡಿಕೆಯ ಮೊತ್ತ", ph:"ಉದಾ. 500000"},
+      {id:"loan_purpose", label:"ಸಾಲದ ಉದ್ದೇಶ", ph:"ಉದಾ. ಮನೆ ನವೀಕರಣ"},
+      {id:"annual_income", label:"ವಾರ್ಷಿಕ ಆದಾಯ", ph:"ಉದಾ. 1200000"},
+      {id:"employment_type", label:"ಉದ್ಯೋಗದ ಪ್ರಕಾರ", ph:"ಉದಾ. ಸ್ವಯಂ ಉದ್ಯೋಗಿ"},
+      {id:"pan_number", label:"ಪ್ಯಾನ್ ಸಂಖ್ಯೆ", ph:"ಉದಾ. ABCDE1234F"}
+    ],
+    "gu-IN": [
+      {id:"applicant_name", label:"અરજદારનું નામ", ph:"ઉદા: રમેશ નાયર"},
+      {id:"loan_amount", label:"માંગેલી રકમ", ph:"ઉદા: 500000"},
+      {id:"loan_purpose", label:"લોનનો હેતુ", ph:"ઉદા: ઘરનું નવીનીકરણ"},
+      {id:"annual_income", label:"વાર્ષિક આવક", ph:"उदा: 1200000"},
+      {id:"employment_type", label:"રોજગારનો પ્રકાર", ph:"ઉદા: સ્વ-રોજગાર"},
+      {id:"pan_number", label:"પાન નંબર", ph:"ઉદા: ABCDE1234F"}
+    ]
+  },
+  "appointment": { // NEW FORM: Appointment Booking
+    "ml-IN": [
+      {id:"patient_name", label:"രോഗിയുടെ പേര്", ph:"ഉദാ: അർച്ചന പിള്ള"},
+      {id:"contact_number", label:"ബന്ധപ്പെടാനുള്ള നമ്പർ", ph:"ഉദാ: 9876543210"},
+      {id:"doctor_name", label:"ഡോക്ടറുടെ പേര്", ph:"ഉദാ: ഡോ. മനോജ്"},
+      {id:"appt_date", label:"അപ്പോയിന്റ്മെന്റ് തീയതി", ph:"ഉദാ: 2026-01-20"},
+      {id:"time_slot", label:"സമയ സ്ലോട്ട്", ph:"ഉദാ: 10:30 am"},
+      {id:"reason", label:"കാരണം/ലക്ഷണം", ph:"തലവേദന, പനി"}
+    ],
+    "hi-IN": [
+      {id:"patient_name", label:"रोगी का नाम", ph:"उदा: अर्चना पिल्लई"},
+      {id:"contact_number", label:"संपर्क नंबर", ph:"उदा: 9876543210"},
+      {id:"doctor_name", label:"डॉक्टर का नाम", ph:"उदा: डॉ. मनोज"},
+      {id:"appt_date", label:"नियुक्ति की तारीख", ph:"उदा: 2026-01-20"},
+      {id:"time_slot", label:"समय स्लॉट", ph:"उदा: 10:30 am"},
+      {id:"reason", label:"कारण/लक्षण", ph:"सरदर्द, बुखार"}
+    ],
+    "en-IN": [ 
+      {id:"patient_name", label:"Patient Name", ph:"Ex: Archana Pillai"},
+      {id:"contact_number", label:"Contact Number", ph:"Ex: 9876543210"},
+      {id:"doctor_name", label:"Doctor Name", ph:"Ex: Dr. Manoj"},
+      {id:"appt_date", label:"Appointment Date", ph:"Ex: 2026-01-20"},
+      {id:"time_slot", label:"Time Slot", ph:"Ex: 10:30 am"},
+      {id:"reason", label:"Reason/Symptom", ph:"Headache, fever"}
+    ],
+    "kn-IN": [
+      {id:"patient_name", label:"ರೋಗಿಯ ಹೆಸರು", ph:"ಉದಾ. ಅರ್ಚನಾ ಪಿಳ್ಳೈ"},
+      {id:"contact_number", label:"ಸಂಪರ್ಕ ಸಂಖ್ಯೆ", ph:"ಉದಾ. 9876543210"},
+      {id:"doctor_name", label:"ವೈದ್ಯರ ಹೆಸರು", ph:"ಉದಾ. ಡಾ. ಮನೋಜ್"},
+      {id:"appt_date", label:"ನೇಮಕಾತಿ ದಿನಾಂಕ", ph:"ಉದಾ. 2026-01-20"},
+      {id:"time_slot", label:"ಸಮಯದ ಸ್ಲಾಟ್", ph:"ಉದಾ. 10:30 am"},
+      {id:"reason", label:"ಕಾರಣ/ರೋಗಲಕ್ಷಣ", ph:"ತಲೆನೋವು, ಜ್ವರ"}
+    ],
+    "gu-IN": [
+      {id:"patient_name", label:"દર્દીનું નામ", ph:"ઉદા: અર્ચના પિલ્લઈ"},
+      {id:"contact_number", label:"સંપર્ક નંબર", ph:"ઉદા: 9876543210"},
+      {id:"doctor_name", label:"ડોક્ટરનું નામ", ph:"ઉદા: ડો. મનોજ"},
+      {id:"appt_date", label:"એપોઇન્ટમેન્ટ તારીખ", ph:"ઉદા: 2026-01-20"},
+      {id:"time_slot", label:"સમય સ્લોટ", ph:"ઉદા: 10:30 am"},
+      {id:"reason", label:"કારણ/લક્ષણ", ph:"માથાનો દુખાવો, તાવ"}
+    ]
+  },
+  "id_update": { // NEW FORM: Aadhar/ID Update
+    "ml-IN": [
+      {id:"full_name", label:"പൂർണ്ണമായ പേര്", ph:"ഉദാ: ഗോവിന്ദ് മേനോൻ"},
+      {id:"id_number", label:"ആധാർ/ID നമ്പർ", ph:"ഉദാ: 1234 5678 9012"},
+      {id:"change_type", label:"മാറ്റം വരുത്തേണ്ടത്", ph:"ഉദാ: വിലാസം"},
+      {id:"new_value", label:"പുതിയ വിവരങ്ങൾ", ph:"ഉദാ: പുതിയ വിലാസം, DOB"},
+      {id:"contact_email", label:"ബന്ധപ്പെടാനുള്ള ഇമെയിൽ", ph:"ഉദാ: govmenon@mail.com"},
+      {id:"doc_ref", label:"ഡോക്യുമെന്റ് റെഫറൻസ്", ph:"അറ്റാച്ച് ചെയ്ത തെളിവ്"}
+    ],
+    "hi-IN": [
+      {id:"full_name", label:"पूरा नाम", ph:"उदा: गोविंद मेनन"},
+      {id:"id_number", label:"आधार/आईडी नंबर", ph:"उदा: 1234 5678 9012"},
+      {id:"change_type", label:"बदलाव का प्रकार", ph:"उदा: पता"},
+      {id:"new_value", label:"नया मान/विवरण", ph:"उदा: नया पता, जन्मतिथि"},
+      {id:"contact_email", label:"संपर्क ईमेल", ph:"उदा: govmenon@mail.com"},
+      {id:"doc_ref", label:"दस्तावेज़ संदर्भ", ph:"संलग्न प्रमाण"}
+    ],
+    "en-IN": [ 
+      {id:"full_name", label:"Full Name", ph:"Ex: Govind Menon"},
+      {id:"id_number", label:"Aadhar/ID Number", ph:"Ex: 1234 5678 9012"},
+      {id:"change_type", label:"Type of Change", ph:"Ex: Address"},
+      {id:"new_value", label:"New Value/Details", ph:"Ex: New Address, DOB"},
+      {id:"contact_email", label:"Contact Email", ph:"Ex: govmenon@mail.com"},
+      {id:"doc_ref", label:"Document Reference", ph:"Attached Proof"}
+    ],
+    "kn-IN": [
+      {id:"full_name", label:"ಪೂರ್ಣ ಹೆಸರು", ph:"ಉದಾ. ಗೋವಿಂದ್ ಮೆನನ್"},
+      {id:"id_number", label:"ಆಧಾರ್/ಐಡಿ ಸಂಖ್ಯೆ", ph:"ಉದಾ. 1234 5678 9012"},
+      {id:"change_type", label:"ಬದಲಾವಣೆಯ ಪ್ರಕಾರ", ph:"ಉದಾ. ವಿಳಾಸ"},
+      {id:"new_value", label:"ಹೊಸ ಮೌಲ್ಯ/ವಿವರಗಳು", ph:"ಉದಾ. ಹೊಸ ವಿಳಾಸ, ಜನ್ಮ ದಿನಾಂಕ"},
+      {id:"contact_email", label:"ಸಂಪರ್ಕ ಇಮೇಲ್", ph:"ಉದಾ. govmenon@mail.com"},
+      {id:"doc_ref", label:"ದಾಖಲೆ ಉಲ್ಲೇಖ", ph:"ಲಗತ್ತಿಸಿದ ಪುರಾವೆ"}
+    ],
+    "gu-IN": [
+      {id:"full_name", label:"પૂરું નામ", ph:"ઉદા: ગોવિંદ મેનન"},
+      {id:"id_number", label:"આધાર/આઈડી નંબર", ph:"ઉદા: 1234 5678 9012"},
+      {id:"change_type", label:"બદલાવનો પ્રકાર", ph:"ઉદા: સરનામું"},
+      {id:"new_value", label:"નવું મૂલ્ય/વિગતો", ph:"ઉદા: નવું સરનામું, DOB"},
+      {id:"contact_email", label:"સંપર્ક ઇમેઇલ", ph:"ઉદા: govmenon@mail.com"},
+      {id:"doc_ref", label:"દસ્તાવેજ સંદર્ભ", ph:"જોડાયેલ પુરાવો"}
+    ]
+  },
+  "transfer_ext": { // NEW FORM: Transfer Cash to Another Account
+    "ml-IN": [
+      {id:"sender_account", label:"നിങ്ങളുടെ അക്കൗണ്ട് നമ്പർ", ph:"ഉദാ: 001234567890"},
+      {id:"recipient_account", label:"സ്വീകരിക്കുന്നയാളുടെ അക്കൗണ്ട്", ph:"ഉദാ: 009876543210"},
+      {id:"ifsc_code", label:"IFSC കോഡ്", ph:"ഉദാ: SBIN0001234"},
+      {id:"amount", label:"തുക", ph:"ഉദാ: 15000"},
+      {id:"purpose", label:"ലക്ഷ്യം", ph:"ഉദാ: ഫീസ് അടച്ചു"},
+      {id:"otp_or_pin", label:"OTP/PIN", ph:"6-അക്ക OTP/PIN"}
+    ],
+    "hi-IN": [
+      {id:"sender_account", label:"आपका खाता नंबर", ph:"उदा: 001234567890"},
+      {id:"recipient_account", label:"प्राप्तकर्ता का खाता", ph:"उदा: 009876543210"},
+      {id:"ifsc_code", label:"IFSC कोड", ph:"उदा: SBIN0001234"},
+      {id:"amount", label:"राशि", ph:"उदा: 15000"},
+      {id:"purpose", label:"उद्देश्य", ph:"उदा: शुल्क का भुगतान किया"},
+      {id:"otp_or_pin", label:"OTP/PIN", ph:"6-अंकीय OTP/PIN"}
+    ],
+    "en-IN": [ 
+      {id:"sender_account", label:"Your Account Number", ph:"Ex: 001234567890"},
+      {id:"recipient_account", label:"Recipient Account", ph:"Ex: 009876543210"},
+      {id:"ifsc_code", label:"IFSC Code", ph:"Ex: SBIN0001234"},
+      {id:"amount", label:"Amount (INR)", ph:"Ex: 15000"},
+      {id:"purpose", label:"Purpose", ph:"Ex: Paid fees"},
+      {id:"otp_or_pin", label:"OTP/PIN", ph:"6-digit OTP/PIN"}
+    ],
+    "kn-IN": [
+      {id:"sender_account", label:"ನಿಮ್ಮ ಖಾತೆ ಸಂಖ್ಯೆ", ph:"ಉದಾ. 001234567890"},
+      {id:"recipient_account", label:"ಸ್ವೀಕರಿಸುವವರ ಖಾತೆ", ph:"ಉದಾ. 009876543210"},
+      {id:"ifsc_code", label:"IFSC ಕೋಡ್", ph:"ಉದಾ. SBIN0001234"},
+      {id:"amount", label:"ಮೊತ್ತ", ph:"ಉದಾ. 15000"},
+      {id:"purpose", label:"ಉದ್ದೇಶ", ph:"ಉದಾ. ಶುಲ್ಕ ಪಾವತಿಸಲಾಗಿದೆ"},
+      {id:"otp_or_pin", label:"OTP/PIN", ph:"6-ಅಂಕಿಯ OTP/PIN"}
+    ],
+    "gu-IN": [
+      {id:"sender_account", label:"તમારો એકાઉન્ટ નંબર", ph:"ઉદા: 001234567890"},
+      {id:"recipient_account", label:"પ્રાપ્તકર્તાનું ખાતું", ph:"ઉદા: 009876543210"},
+      {id:"ifsc_code", label:"IFSC કોડ", ph:"ઉદા: SBIN0001234"},
+      {id:"amount", label:"રકમ", ph:"ઉદા: 15000"},
+      {id:"purpose", label:"હેતુ", ph:"ઉદા: ફી ચૂકવી"},
+      {id:"otp_or_pin", label:"OTP/PIN", ph:"6-અંકનો OTP/PIN"}
+    ]
+  },
+  "add_self": { // NEW FORM: Add Cash to Our Own Account
+    "ml-IN": [
+      {id:"source_bank", label:"സോഴ്സ് ബാങ്ക്", ph:"ഉദാ: HDFC"},
+      {id:"source_card", label:"സോഴ്സ് കാർഡ്/യുപിഐ ID", ph:"ഉദാ: 4567 XXXX 0000 / user@upi"},
+      {id:"target_account", label:"ലക്ഷ്യ അക്കൗണ്ട് നമ്പർ", ph:"ഉദാ: 001234567890"},
+      {id:"deposit_amount", label:"നിക്ഷേപിക്കുന്ന തുക", ph:"ഉദാ: 5000"},
+      {id:"transaction_date", label:"തീയതി", ph:"ഉദാ: 2026-02-10"},
+      {id:"notes_self", label:"കുറിപ്പുകൾ", ph:"സ്വകാര്യ കുറിപ്പ്"}
+    ],
+    "hi-IN": [
+      {id:"source_bank", label:"स्रोत बैंक", ph:"उदा: HDFC"},
+      {id:"source_card", label:"स्रोत कार्ड/यूपीआई आईडी", ph:"उदा: 4567 XXXX 0000 / user@upi"},
+      {id:"target_account", label:"लक्ष्य खाता नंबर", ph:"उदा: 001234567890"},
+      {id:"deposit_amount", label:"जमा राशि", ph:"उदा: 5000"},
+      {id:"transaction_date", label:"दिनांक", ph:"उदा: 2026-02-10"},
+      {id:"notes_self", label:"टिप्पणी", ph:"व्यक्तिगत नोट"}
+    ],
+    "en-IN": [ 
+      {id:"source_bank", label:"Source Bank", ph:"Ex: HDFC"},
+      {id:"source_card", label:"Source Card/UPI ID", ph:"Ex: 4567 XXXX 0000 / user@upi"},
+      {id:"target_account", label:"Target Account Number", ph:"Ex: 001234567890"},
+      {id:"deposit_amount", label:"Deposit Amount (INR)", ph:"Ex: 5000"},
+      {id:"transaction_date", label:"Date", ph:"Ex: 2026-02-10"},
+      {id:"notes_self", label:"Notes", ph:"Personal note"}
+    ],
+    "kn-IN": [
+      {id:"source_bank", label:"ಮೂಲ ಬ್ಯಾಂಕ್", ph:"ಉದಾ. HDFC"},
+      {id:"source_card", label:"ಮೂಲ ಕಾರ್ಡ್/UPI ಐಡಿ", ph:"ಉದಾ. 4567 XXXX 0000 / user@upi"},
+      {id:"target_account", label:"ಗುರಿ ಖಾತೆ ಸಂಖ್ಯೆ", ph:"ಉದಾ. 001234567890"},
+      {id:"deposit_amount", label:"ಠೇವಣಿ ಮೊತ್ತ", ph:"ಉದಾ. 5000"},
+      {id:"transaction_date", label:"ದಿನಾಂಕ", ph:"ಉದಾ. 2026-02-10"},
+      {id:"notes_self", label:"ಟಿಪ್ಪಣಿ", ph:"ವೈಯಕ್ತಿಕ ಟಿಪ್ಪಣಿ"}
+    ],
+    "gu-IN": [
+      {id:"source_bank", label:"સ્ત્રોત બેંક", ph:"ઉદા: HDFC"},
+      {id:"source_card", label:"સ્ત્રોત કાર્ડ/UPI ID", ph:"ઉદા: 4567 XXXX 0000 / user@upi"},
+      {id:"target_account", label:"લક્ષ્ય ખાતું નંબર", ph:"ઉદા: 001234567890"},
+      {id:"deposit_amount", label:"જમા રકમ", ph:"ઉદા: 5000"},
+      {id:"transaction_date", label:"તારીખ", ph:"ઉદા: 2026-02-10"},
+      {id:"notes_self", label:"નોંધ", ph:"વ્યક્તિગત નોંધ"}
+    ]
+  }
+}
+
+// EDITED: Reordered languages for preference: English, Hindi, Malayalam, Kannada, Gujarati
+const langs = {
+  "en-IN": {key:"en", label:"English"},
+  "hi-IN": {key:"hi", label:"Hindi"},
+  "ml-IN": {key:"ml", label:"Malayalam"},
+  "kn-IN": {key:"kn", label:"Kannada"},
+  "gu-IN": {key:"gu", label:"Gujarati"}
+};
+
+// EDITED: Reordered language labels to keys for voice selection priority
+const langLabelsToKeys = {
+    "english": "en-IN", 
+    "hindi": "hi-IN", 
+    "malayalam": "ml-IN", 
+    "kannada": "kn-IN", 
+    "gujarati": "gu-IN"
+};
+
+// NEW: Map spoken English form labels to their keys
+const formLabelsToKeys = {
+    "scholarship": "scholarship",
+    "pension": "pension",
+    "loan application": "loan",
+    "loan": "loan", // Also listen for just "loan"
+    "appointment booking": "appointment",
+    "appointment": "appointment", // Also listen for just "appointment"
+    "id update": "id_update",
+    "id": "id_update",
+    "transfer external": "transfer_ext",
+    "transfer": "transfer_ext",
+    "add self account": "add_self",
+    "add self": "add_self"
+};
+
+
+const wrap = document.getElementById('wrap'); 
+const formMain = document.getElementById('form-main'); 
+const languageSelect = document.getElementById('language');
+const voiceLangSelectBtn = document.getElementById('voice-lang-select');
+const voiceFormSelectBtn = document.getElementById('voice-form-select');
+const langPill = document.getElementById('lang-pill');
+const showLang = document.getElementById('show-lang');
+const formsList = document.getElementById('forms-list');
+const formTitle = document.getElementById('form-title');
+const formSub = document.getElementById('form-sub');
+const preview = document.getElementById('preview');
+const status = document.getElementById('status');
+const nativeTextDisplay = document.getElementById('native-text-display');
+const finalMsg = document.getElementById('final-msg');
+const formGrid = document.getElementById('form-grid');
+const backToControlsBtn = document.getElementById('back-to-controls'); 
+const downloadDataBtn = document.getElementById('download-data'); 
+const formSwitchDropdown = document.getElementById('form-switch-dropdown'); 
+// NEW: Get the form switch voice button
+const voiceSwitchFormBtn = document.getElementById('voice-switch-form');
+
+
+// EDITED: Set initial selectedLang based on the HTML default (English)
+let selectedLang = languageSelect.value || 'en-IN';
+let selectedForm = 'scholarship';
+
+// Helper function to switch the view
+function setFormView(isFormView) {
+    if (isFormView) {
+        wrap.classList.add('form-view');
+        formMain.scrollIntoView({ behavior: 'smooth' });
+    } else {
+        wrap.classList.remove('form-view');
+    }
+}
+
+// Helper function to get the English title for a form key 
+function getFormEnglishTitle(formKey) {
+    const titles = {
+        "scholarship": "Scholarship Form",
+        "pension": "Pension Form",
+        "loan": "Loan Application",
+        "appointment": "Appointment Booking",
+        "id_update": "ID Update Request",
+        "transfer_ext": "External Cash Transfer",
+        "add_self": "Add Cash to Self Account"
+    };
+    return titles[formKey] || formKey;
+}
+
+// Function to populate and set up the form switch dropdown 
+function setupFormSwitchDropdown() {
+    formSwitchDropdown.innerHTML = '';
+    
+    // Get all form keys
+    const formKeys = Object.keys(formSchemas);
+
+    formKeys.forEach(key => {
+        const option = document.createElement('option');
+        option.value = key;
+        option.textContent = getFormEnglishTitle(key);
+        formSwitchDropdown.appendChild(option);
+    });
+
+    // Set the initial value and handle changes
+    formSwitchDropdown.value = selectedForm;
+
+    formSwitchDropdown.addEventListener('change', (e) => {
+        const newForm = e.target.value;
+        if (newForm !== selectedForm) {
+            // Update the active chip on the control panel 
+            document.querySelector(`.forms-list .chip.active`)?.classList.remove('active');
+            document.querySelector(`.forms-list .chip[data-form="${newForm}"]`)?.classList.add('active');
+
+            selectedForm = newForm;
+            updateUIText(false); // Update the form in the current view
+        }
+    });
+}
+
+
+// Dynamic form rendering
+function renderForm(){
+  formGrid.innerHTML = "";
+  
+  // Use the native language schema for DISPLAYING the form fields
+  const fields = formSchemas[selectedForm][selectedLang]; 
+  
+  fields.forEach((f)=>{
+    // The native label/ph are now f.label and f.ph
+    const nativeLabel = f.label; 
+
+    // Adjust for multiline fields 
+    const isTextArea = ["notes", "reason", "doc_ref", "notes_self", "new_value", "loan_purpose"].includes(f.id);
+
+    formGrid.innerHTML += `
+      <div>
+        <label>${f.label}</label>
+        <div class="field-row">
+          ${isTextArea ? `<textarea id="${f.id}" placeholder="${f.ph}"></textarea>` 
+            : `<input id="${f.id}" placeholder="${f.ph}" />`
+          }
+          <div class="mic" data-target="${f.id}" data-label-native="${nativeLabel}" data-lang-code="${selectedLang}" title="Speak ${nativeLabel}">🎤</div>
+        </div>
+      </div>`;
+  });
+}
+
+function updateUIText(switchView = false){
+  langPill.textContent = langs[selectedLang].label;
+  showLang.textContent = langs[selectedLang].label;
+  renderForm();
+  
+  // Dynamic form title translation
+  let titleMap = {
+      "scholarship": {
+          "ml-IN": "സ്കോളർഷിപ്പ് ഫോം", "hi-IN": "छात्रवृत्ति फॉर्म", "en-IN": "Scholarship Form",
+          "kn-IN": "ಶಾಲರ್‌ಶಿಪ್ ಫಾರ್ಮ್", "gu-IN": "સ્કોલરશિપ ફોર્મ"
+      },
+      "pension": {
+          "ml-IN": "പെൻഷൻ ഫോം", "hi-IN": "पेंशन फॉर्म", "en-IN": "Pension Form",
+          "kn-IN": "ಪಿಂಚಣಿ ಫಾರ್ಮ್", "gu-IN": "પેન્શન ફોર્મ"
+      },
+      "loan": { 
+          "ml-IN": "വായ്പാ അപേക്ഷ", "hi-IN": "ऋण आवेदन", "en-IN": "Loan Application",
+          "kn-IN": "ಸಾಲದ ಅರ್ಜಿ", "gu-IN": "લોન અરજી"
+      },
+      "appointment": { 
+          "ml-IN": "അപ്പോയിന്റ്മെന്റ് ബുക്കിംഗ്", "hi-IN": "नियुक्ति बुकिंग", "en-IN": "Appointment Booking",
+          "kn-IN": "ನೇಮಕಾತಿ ಬುಕಿಂಗ್", "gu-IN": "એપોઇન્ટમેન્ટ બુકિંગ"
+      },
+      "id_update": { 
+          "ml-IN": "ID അപ്ഡേറ്റ് അഭ്യർത്ഥന", "hi-IN": "आईडी अद्यतन अनुरोध", "en-IN": "ID Update Request",
+          "kn-IN": "ಐಡಿ ಅಪ್‌ಡೇಟ್ ವಿನಂತಿ", "gu-IN": "આઈડી અપડેટ વિનંતી"
+      },
+      "transfer_ext": { 
+          "ml-IN": "പണം കൈമാറ്റം (പുറത്ത്)", "hi-IN": "नगद् हस्तांतरण (बाह्य)", "en-IN": "External Cash Transfer",
+          "kn-IN": "ಬಾಹ್ಯ ನಗದು ವರ್ಗಾವಣೆ", "gu-IN": "બાહ્ય રોકડ ટ્રાન્સફર"
+      },
+      "add_self": { 
+          "ml-IN": "സ്വന്തം അക്കൗണ്ടിലേക്ക് പണം ചേർക്കുക", "hi-IN": "स्वयं के अकाउंट में कैश जोड़ें", "en-IN": "Add Cash to Self Account",
+          "kn-IN": "ಸ್ವಂತ ಖಾತೆಗೆ ನಗದು ಸೇರಿಸಿ", "gu-IN": "સ્વયંના ખાતામાં રોકડ ઉમેરો"
+      }
+  };
+  
+  formTitle.textContent = titleMap[selectedForm][selectedLang] || titleMap[selectedForm]["en-IN"];
+  
+  formSub.textContent = selectedLang === "en-IN" 
+    ? "Fill required details — will read aloud for confirmation."
+    : `Input in ${langs[selectedLang].label}. **Output will be forced into English text.** Readback for confirmation.`;
+  status.textContent = "Ready — microphone available.";
+  nativeTextDisplay.textContent = "";
+  updatePreview();
+  
+  // Update the dropdown value 
+  if(formSwitchDropdown) formSwitchDropdown.value = selectedForm; 
+
+  if (switchView) {
+      setFormView(true); 
+  }
+}
+
+function gather(){
+  // Gather data based on the structure of the English schema (IDs are the same across languages)
+  const fields = formSchemas[selectedForm]["en-IN"]; 
+  let data = {};
+  fields.forEach(f=>{
+    let v = document.getElementById(f.id).value.trim();
+    data[f.id]=v;
+  });
+  data.input_lang = selectedLang; 
+  data.output_lang = "en-IN";
+  return data;
+}
+function updatePreview(){
+  const d = gather();
+  // Use native field labels for the preview
+  const nativeFields = formSchemas[selectedForm][selectedLang]; 
+  let prev = `<strong>Preview (Form Content):</strong><br>`;
+  
+  // To match the gathered data, we must use the index/ID from the English schema 
+  // but the label from the native schema. Since the schemas are parallel, this works.
+  const englishFields = formSchemas[selectedForm]["en-IN"]; 
+  
+  englishFields.forEach((e_f, index)=>{
+    const nativeLabel = nativeFields[index].label;
+    prev += `${nativeLabel}: ${d[e_f.id]||'—'}<br>`;
+  });
+  preview.innerHTML = prev;
+}
+
+// Only update preview if we are in the form view
+setInterval(() => {
+    if (wrap.classList.contains('form-view')) {
+        updatePreview();
+    }
+}, 800);
+
+// Speech recognition logic:
+const supportsRecognition = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+let Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+// This function takes the target recognition language as a parameter.
+function createRecognition(lang, interim=false){
+  if(!supportsRecognition) return null;
+  let rec = new Recognition();
+  // Use the specified language for recognition
+  rec.lang = lang; 
+  rec.interimResults = interim;
+  rec.maxAlternatives = 1;
+  return rec;
+}
+
+// Function to get the correct voice for TTS
+function getVoiceFor(langKey){
+  const voices = window.speechSynthesis.getVoices();
+  if(!voices||!voices.length)return null;
+  let v = voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith(langKey.toLowerCase()));
+  return v||voices[0];
+}
+
+// Function to speak text
+function speakText(text, callback=()=>{}){
+  if(!('speechSynthesis' in window)) {
+    alert('speechSynthesis not supported in this browser.');
+    return;
+  }
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = selectedLang; 
+  const langKey = langs[selectedLang].key;
+  utter.voice = getVoiceFor(langKey);
+  utter.onend = callback; 
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(utter);
+}
+
+// EDITED: Converted selectLanguageByVoice to return a Promise
+function selectLanguageByVoice(){
+    return new Promise((resolve, reject) => {
+        status.textContent = 'Speak a language name: English, Hindi, Malayalam, Kannada, or Gujarati.';
+        const rec = createRecognition('en-IN', false); 
+
+        rec.onstart = () => {
+            status.textContent = 'Listening for language...';
+            nativeTextDisplay.textContent = "";
+        }
+
+        rec.onresult = (ev) => {
+            const text = ev.results[0][0].transcript.toLowerCase().trim();
+            status.textContent = 'Heard: ' + text;
+            nativeTextDisplay.textContent = `Recognized: "${text}"`;
+            
+            let foundLangKey = null;
+            
+            for (const label in langLabelsToKeys) {
+                if (text.includes(label)) {
+                    foundLangKey = langLabelsToKeys[label];
+                    break;
+                }
+            }
+
+            if (foundLangKey) {
+                languageSelect.value = foundLangKey;
+                selectedLang = foundLangKey;
+                // Do NOT call updateUIText here to keep control on the Auto-Start flow
+                status.textContent = `Input Language set to ${langs[foundLangKey].label}.`;
+                resolve(true); 
+            } else {
+                status.textContent = `Language not recognized. Heard: ${text}`;
+                resolve(false); 
+            }
+        };
+
+        rec.onerror = (ev) => { 
+            status.textContent = 'Language selection error: ' + ev.error; 
+            resolve(false);
+        };
+        rec.onend = () => { 
+            if(!status.textContent.includes("Language set")) {
+                 status.textContent = 'Language voice selection ended.';
+            }
+        };
+
+        try{ 
+            rec.start(); 
+        }catch(err){ 
+            status.textContent = 'Microphone permission denied or unavailable.';
+            reject('Mic permission error'); 
+        }
+    });
+}
+
+
+// EDITED: Converted selectFormByVoice to return a Promise
+function selectFormByVoice() {
+    return new Promise((resolve, reject) => {
+        const formNames = Object.values(formLabelsToKeys).map(key => getFormEnglishTitle(key).replace("Form", "").trim()).join(', ');
+        status.textContent = `Speak the name of the form you want: ${formNames}.`;
+
+        const rec = createRecognition('en-IN', false);
+
+        rec.onstart = () => {
+            status.textContent = 'Listening for form name...';
+            nativeTextDisplay.textContent = "";
+        };
+
+        rec.onresult = (ev) => {
+            const text = ev.results[0][0].transcript.toLowerCase().trim();
+            status.textContent = 'Heard: ' + text;
+            nativeTextDisplay.textContent = `Recognized: "${text}"`;
+
+            let foundFormKey = null;
+            for (const label in formLabelsToKeys) {
+                if (text.includes(label)) {
+                    foundFormKey = formLabelsToKeys[label];
+                    break;
+                }
+            }
+
+            if (foundFormKey) {
+                // Update the active chip on the control panel 
+                document.querySelector(`.forms-list .chip.active`)?.classList.remove('active');
+                document.querySelector(`.forms-list .chip[data-form="${foundFormKey}"]`)?.classList.add('active');
+
+                selectedForm = foundFormKey;
+                // Do NOT call updateUIText here to keep control on the Auto-Start flow
+                status.textContent = `Form set to ${getFormEnglishTitle(foundFormKey)}.`;
+                resolve(true);
+            } else {
+                status.textContent = `Form not recognized. Heard: ${text}`;
+                resolve(false);
+            }
+        };
+
+        rec.onerror = (ev) => {
+            status.textContent = 'Form selection error: ' + ev.error;
+            resolve(false);
+        };
+        rec.onend = () => {
+            if (!status.textContent.includes("Form set")) {
+                status.textContent = 'Form voice selection ended.';
+            }
+        };
+
+        try {
+            rec.start();
+        } catch (err) {
+            status.textContent = 'Microphone permission denied or unavailable.';
+            reject('Mic permission error');
+        }
+    });
+}
+// END: NEW FUNCTION
+
+// --- START: SEQUENTIAL AUTO-FILL LOGIC (UNCHANGED) ---
+
+function getFieldInfo(index){
+    const englishFields = formSchemas[selectedForm]["en-IN"];
+    const nativeFields = formSchemas[selectedForm][selectedLang];
+    if(index >= englishFields.length) return null;
+    return {
+        // Use the English ID for internal logic/element fetching
+        id: englishFields[index].id, 
+        // Use the native label for speaking the prompt
+        labelNative: nativeFields[index].label
+    };
+}
+
+function fillFieldByVoice(fieldInfo){
+    return new Promise((resolve, reject) => {
+        if (!fieldInfo) {
+            return resolve(true); 
+        }
+
+        const { id, labelNative } = fieldInfo;
+        const inputElement = document.getElementById(id);
+        if (!inputElement) {
+            status.textContent = `Error: Input element for ${id} not found.`;
+            return resolve(false);
+        }
+
+        // 1. Speak the field label first
+        status.textContent = 'Speaking prompt for ' + labelNative;
+        speakText(labelNative, ()=>{
+            // 2. Start recognition after the prompt is finished speaking
+            status.textContent = `Listening for ${labelNative}... Speak now.`;
+            // NOTE: We set rec.lang to the selected input language to ensure high accuracy.
+            const rec = createRecognition(selectedLang, false); 
+            nativeTextDisplay.textContent = "";
+
+            rec.onresult = async (ev)=>{
+                // Get the final transcription. This is the forced English output.
+                const outputText = ev.results[0][0].transcript; 
+                status.textContent = `Transcribed (English Output): ${outputText}.`;
+                
+                inputElement.value = outputText;
+                // nativeTextDisplay shows the raw text output
+                nativeTextDisplay.textContent = `Text Output: "${outputText}"`;
+                status.textContent = `Captured: "${outputText}". Text placed in ${id}.`;
+                updatePreview();
+                resolve(true); 
+            };
+            
+            rec.onerror = (ev)=>{ 
+                status.textContent = `Error filling ${id}: ${ev.error}. Moving to next field.`;
+                resolve(false); 
+            };
+            rec.onend = ()=>{ 
+                if(!status.textContent.includes("Captured")) {
+                    status.textContent = `Listening ended for ${id}. Moving on.`; 
+                }
+            };
+
+            try{ 
+                rec.start(); 
+            }catch(err){ 
+                status.textContent = 'Microphone permission denied or unavailable.';
+                reject('Mic permission error'); 
+            }
+        });
+    });
+}
+
+async function startSequentialFill(startIndex = 0){
+    const fields = formSchemas[selectedForm]["en-IN"];
+    for(let i = startIndex; i < fields.length; i++){
+        const fieldInfo = getFieldInfo(i);
+        try {
+            await fillFieldByVoice(fieldInfo);
+            
+            if (i < fields.length - 1) {
+                await new Promise(r => setTimeout(r, 1000)); 
+            }
+        } catch (error) {
+            status.textContent = `Fatal error during sequential fill: ${error}`;
+            break; 
+        }
+    }
+    finalMsg.textContent = 'Form auto-fill complete!';
+    status.textContent = 'Sequential fill ended. Check data and click "Read back & Confirm".';
+}
+// --- END: SEQUENTIAL AUTO-FILL LOGIC ---
+
+// Download function 
+function downloadFormContent(data) {
+    const fields = formSchemas[selectedForm][selectedLang];
+
+    let textContent = `--- ${formTitle.textContent.toUpperCase()} ---\n\n`;
+    textContent += `Input Language: ${langs[selectedLang].label}\n`;
+    textContent += `Transcription Output Language: English\n`;
+    textContent += `Date Generated: ${new Date().toLocaleString()}\n\n`;
+    textContent += `--- FORM DATA ---\n\n`;
+    
+    // Map native labels to English IDs for accurate output
+    const englishFields = formSchemas[selectedForm]["en-IN"];
+
+    englishFields.forEach((e_f, index) => {
+        const nativeLabel = fields[index].label;
+        const value = data[e_f.id] || '[NOT PROVIDED]';
+        textContent += `${nativeLabel} (${e_f.id}): ${value}\n`; // Include ID for clarity
+    });
+    textContent += '\n------------------------------\n';
+    
+    const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8' });
+    const formName = selectedForm.charAt(0).toUpperCase() + selectedForm.slice(1);
+    const date = new Date().toISOString().slice(0, 10);
+    const filename = `${formName}_Data_${date}_${langs[selectedLang].key}.txt`;
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url); 
+    
+    finalMsg.textContent = `Data downloaded as ${filename}.`;
+    status.textContent = "Data saved locally to your downloads folder.";
+}
+
+
+downloadDataBtn.addEventListener('click', () => {
+    const data = gather();
+    downloadFormContent(data);
+});
+
+voiceLangSelectBtn.addEventListener('click', () => {
+    // Wrap in a promise chain for consistency with the new flow, but without a second step
+    selectLanguageByVoice().then(success => {
+        if (success) {
+            updateUIText(false); // Only update UI, don't switch to form view
+        }
+    });
+});
+
+// EVENT LISTENER FOR NEW FORM SELECT BUTTON (Manual Voice Form Select on Control Panel)
+voiceFormSelectBtn.addEventListener('click', () => {
+    selectFormByVoice().then(success => {
+        if (success) {
+            updateUIText(true); // Update UI AND switch to form view
+        }
+    });
+});
+
+// NEW EVENT LISTENER FOR FORM SWITCH VOICE BUTTON (Form View)
+voiceSwitchFormBtn.addEventListener('click', () => {
+    selectFormByVoice().then(success => {
+        if (success) {
+            updateUIText(false); // Update UI but stay in form view
+        }
+    });
+});
+
+
+// EDITED: The core change for the two-step voice flow on 'smart-fill'
+document.getElementById('smart-fill').addEventListener('click', async ()=>{
+  finalMsg.textContent = '';
+  status.textContent = 'Starting voice-based form flow: Select Language.';
+
+  // Step 1: Select Language by Voice
+  let successLang = await selectLanguageByVoice();
+  
+  if (!successLang) {
+      status.textContent = 'Language selection failed. Flow terminated.';
+      return;
+  }
+  
+  const langKey = langs[selectedLang].key;
+  const welcomeFormText = langKey === "ml" ? "ഇപ്പോൾ നിങ്ങൾ തിരഞ്ഞെടുക്കാൻ ആഗ്രഹിക്കുന്ന ഫോം പറയുക."
+                        : langKey === "hi" ? "अब उस फ़ॉर्म का नाम बोलिए जिसे आप चुनना चाहते हैं।"
+                        : langKey === "kn" ? "ಈಗ ನೀವು ಆಯ್ಕೆ ಮಾಡಲು ಬಯಸುವ ಫಾರ್ಮ್ ಹೆಸರಿಸಿ."
+                        : langKey === "gu" ? "હવે તમે જે ફોર્મ પસંદ કરવા માંગો છો તેનું નામ બોલો."
+                        : "Language selected. Now, please say the name of the form you wish to fill.";
+
+  await new Promise(r => setTimeout(r, 1500)); // Pause for transition
+  status.textContent = 'Speaking prompt for form selection...';
+  
+  await new Promise(resolve => speakText(welcomeFormText, resolve));
+
+  // Step 2: Select Form by Voice
+  let successForm = await selectFormByVoice();
+  
+  if (!successForm) {
+      status.textContent = 'Form selection failed. Flow terminated.';
+      return;
+  }
+  
+  // Update UI with the selected form and language, and switch to form view
+  updateUIText(true); 
+
+  // Step 3: Start Sequential Fill 
+  const startFillText = langKey === "ml" ? "ഫോം തിരഞ്ഞെടുത്തിരിക്കുന്നു. എല്ലാ ഫീൽഡുകളും പൂരിപ്പിക്കാൻ തുടങ്ങുന്നു."
+                      : langKey === "hi" ? "फॉर्म का चयन हो गया है। सभी फ़ೀલ્ડ भरने की प्रक्रिया शुरू हो रही है।"
+                      : langKey === "kn" ? "ಫಾರ್ಮ್ ಆಯ್ಕೆಯಾಗಿದೆ. ಎಲ್ಲಾ ಕ್ಷೇತ್ರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಲು ಪ್ರಾರಂಭಿಸಲಾಗುತ್ತಿದೆ."
+                      : langKey === "gu" ? "ફોર્મ પસંદ થઈ ગયું છે. બધા ફીલ્ડ ભરવાનું શરૂ કરી રહ્યું છે."
+                      : "Form selected. Starting sequential fill for all fields now.";
+
+  await new Promise(r => setTimeout(r, 1500)); // Pause for transition
+  await new Promise(resolve => speakText(startFillText, resolve));
+
+  startSequentialFill(0);
+
+});
+
+document.addEventListener('click', function(e){
+  if (e.target.classList.contains('mic') && e.target.id !== 'voice-switch-form'){ // Exclude the new switch form button
+    const targetId = e.target.dataset.target;
+    const fieldLabelNative = e.target.dataset.labelNative; 
+    
+    status.textContent = 'Speaking prompt: ' + fieldLabelNative;
+    speakText(fieldLabelNative, ()=>{
+      status.textContent = 'Listening... Speak now.';
+      // Set rec.lang to the selected input language
+      const rec = createRecognition(selectedLang, false); 
+      nativeTextDisplay.textContent = "";
+
+      rec.onresult = async (ev)=>{
+        // Output text will be the English transcription
+        const outputText = ev.results[0][0].transcript;
+        status.textContent = `Transcribed (English Output): ${outputText}.`;
+
+        document.getElementById(targetId).value = outputText;
+        nativeTextDisplay.textContent = `Text Output: "${outputText}"`;
+        status.textContent = `Captured: "${outputText}". Text placed in field.`;
+        updatePreview();
+      };
+      rec.onerror = (ev)=>{ 
+        status.textContent = 'Error: ' + ev.error; 
+      };
+      rec.onend = ()=>{ 
+        if(!status.textContent.includes("Captured")) {
+            status.textContent = 'Ready.'; 
+        }
+      };
+
+      try{ 
+        rec.start(); 
+      }catch(err){ 
+        status.textContent = 'Microphone permission denied or unavailable.';
+      }
+    });
+  }
+});
+
+document.getElementById('readback').addEventListener('click', ()=>{
+  const d = gather();
+  const nativeFields = formSchemas[selectedForm][selectedLang];
+  
+  // Use the native labels for the readback text
+  const englishFields = formSchemas[selectedForm]["en-IN"];
+  
+  let readbackText = englishFields.map((e_f, index)=>{
+    const nativeLabel = nativeFields[index].label;
+    return `${nativeLabel}: ${d[e_f.id]||'—'}`;
+  }).join(', ');
+  
+  speakText(readbackText, ()=>{
+    finalMsg.textContent = 'Spoken aloud for confirmation.';
+  });
+});
+
+document.getElementById('submit').addEventListener('click', ()=>{
+  const d = gather();
+  const fields = formSchemas[selectedForm]["en-IN"]; 
+  if(!d[fields[0].id] || !d[fields[1].id]){
+    alert('Please provide at least the first two mandatory fields before submitting.');
+    return;
+  }
+  finalMsg.textContent = 'Submitted (demo).';
+  alert('Form collected (demo). Check console for payload.');
+  console.log('FORM SUBMIT (demo):', d);
+  setFormView(false); 
+});
+document.getElementById('clear').addEventListener('click', ()=>{
+  formSchemas[selectedForm]["en-IN"].forEach(f=>document.getElementById(f.id).value='');
+  updatePreview();
+});
+
+backToControlsBtn.addEventListener('click', () => {
+    setFormView(false);
+    document.getElementById('control-panel').scrollIntoView({ behavior: 'smooth' });
+});
+
+languageSelect.addEventListener('change', (e)=>{
+  selectedLang = e.target.value;
+  updateUIText();
+});
+
+formsList.addEventListener('click', (e)=>{
+  const chip = e.target.closest('.chip');
+  if (!chip) return;
+  [...formsList.children].forEach(c=>c.classList.remove('active'));
+  chip.classList.add('active');
+  selectedForm = chip.dataset.form;
+  
+  updateUIText(true); 
+});
+
+
+// Call setupFormSwitchDropdown early to ensure the form view dropdown is ready.
+setupFormSwitchDropdown(); 
+
+updateUIText();
+setFormView(false); 
+
+(function checkSupport(){
+  if(!supportsRecognition) status.textContent = 'Speech recognition not supported in this browser. Try Chrome/Edge.';
+  else status.textContent = 'Ready — microphone available.';
+  if('speechSynthesis' in window){
+    if(window.speechSynthesis.getVoices().length === 0) {
+      window.speechSynthesis.onvoiceschanged = ()=>{};
+    }
+  }
+})();
+
+preview.addEventListener('click', ()=>{
+  const d = gather();
+  const nativeFields = formSchemas[selectedForm][selectedLang];
+  
+  const englishFields = formSchemas[selectedForm]["en-IN"];
+
+  let readbackText = englishFields.map((e_f, index)=>{
+    const nativeLabel = nativeFields[index].label;
+    return `${nativeLabel}: ${d[e_f.id]||'—'}`;
+  }).join(', ');
+  
+  speakText(readbackText);
+});
+
+// --- END OF REVISED JAVASCRIPT ---
+</script>
+</body>
+</html>
